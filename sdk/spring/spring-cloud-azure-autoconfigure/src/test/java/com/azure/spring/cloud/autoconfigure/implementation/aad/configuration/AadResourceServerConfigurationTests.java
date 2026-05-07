@@ -31,6 +31,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,6 +64,46 @@ class AadResourceServerConfigurationTests {
                 final JwtDecoder jwtDecoder = context.getBean(JwtDecoder.class);
                 assertThat(jwtDecoder).isNotNull();
                 assertThat(jwtDecoder).isExactlyInstanceOf(NimbusJwtDecoder.class);
+            });
+    }
+
+    @Test
+    void testCreateJwtDecoderWithoutRestTemplateBuilder() {
+        new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(
+                HttpMessageConvertersAutoConfiguration.class))
+            .withUserConfiguration(
+                AzureGlobalPropertiesAutoConfiguration.class,
+                AadAutoConfiguration.class)
+            .withClassLoader(new FilteredClassLoader(ClientRegistration.class))
+            .withPropertyValues(withResourceServerPropertyValues())
+            .run(context -> {
+                final JwtDecoder jwtDecoder = context.getBean(JwtDecoder.class);
+                assertThat(jwtDecoder).isNotNull();
+                assertThat(jwtDecoder).isExactlyInstanceOf(NimbusJwtDecoder.class);
+            });
+    }
+
+    @Test
+    void testCustomJwkCachePropertiesAreRespected() {
+        resourceServerContextRunner()
+            .withPropertyValues(
+                "spring.cloud.azure.active-directory.jwk-set-cache-lifespan=PT30M",
+                "spring.cloud.azure.active-directory.jwk-set-cache-refresh-time=PT10S",
+                "spring.cloud.azure.active-directory.jwk-set-connect-timeout=PT3S",
+                "spring.cloud.azure.active-directory.jwk-set-read-timeout=PT10S",
+                "spring.cloud.azure.active-directory.jwk-set-cache-refresh-ahead=false",
+                "spring.cloud.azure.active-directory.jwk-set-cache-outage-tolerance=PT2H"
+            )
+            .run(context -> {
+                AadAuthenticationProperties properties = context.getBean(AadAuthenticationProperties.class);
+                assertThat(properties.getJwkSetCacheLifespan()).isEqualTo(Duration.ofMinutes(30));
+                assertThat(properties.getJwkSetCacheRefreshTime()).isEqualTo(Duration.ofSeconds(10));
+                assertThat(properties.getJwkSetConnectTimeout()).isEqualTo(Duration.ofSeconds(3));
+                assertThat(properties.getJwkSetReadTimeout()).isEqualTo(Duration.ofSeconds(10));
+                assertThat(properties.isJwkSetCacheRefreshAhead()).isFalse();
+                assertThat(properties.getJwkSetCacheOutageTolerance()).isEqualTo(Duration.ofHours(2));
+                assertThat(context.getBean(JwtDecoder.class)).isNotNull();
             });
     }
 

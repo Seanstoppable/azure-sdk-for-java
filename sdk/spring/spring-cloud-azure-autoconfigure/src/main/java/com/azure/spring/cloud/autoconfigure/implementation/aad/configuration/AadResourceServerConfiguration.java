@@ -36,7 +36,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.util.StringUtils;
 
-import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,13 +53,13 @@ class AadResourceServerConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(JwtDecoder.class)
-    JwtDecoder jwtDecoder(AadAuthenticationProperties aadAuthenticationProperties) throws MalformedURLException {
+    JwtDecoder jwtDecoder(AadAuthenticationProperties aadAuthenticationProperties) throws Exception {
         AadAuthorizationServerEndpoints identityEndpoints = new AadAuthorizationServerEndpoints(
             aadAuthenticationProperties.getProfile().getEnvironment().getActiveDirectoryEndpoint(),
             aadAuthenticationProperties.getProfile().getTenantId());
 
         String jwkSetUri = identityEndpoints.getJwkSetEndpoint();
-        URL jwkSetUrl = new URL(jwkSetUri);
+        URL jwkSetUrl = URI.create(jwkSetUri).toURL();
 
         // Use Nimbus JWKSourceBuilder for resilient JWKS caching with background refresh,
         // outage tolerance, and retry. This prevents the blocking 15-second cache refresh

@@ -8,6 +8,7 @@ import com.azure.spring.cloud.autoconfigure.implementation.aad.security.properti
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
 
@@ -459,5 +460,41 @@ class AadAuthenticationPropertiesTests {
     void constructorWhenJwkSourceNullThenThrowIllegalArgumentException() {
         assertThatIllegalArgumentException().isThrownBy(() -> new AadJwtEncoder(null))
                                             .withMessage("jwkSource cannot be null");
+    }
+
+    @Test
+    void jwkSetCachePropertiesDefaultValues() {
+        resourceServerContextRunner()
+            .run(context -> {
+                AadAuthenticationProperties properties = context.getBean(AadAuthenticationProperties.class);
+                assertThat(properties.getJwkSetCacheLifespan()).isEqualTo(Duration.ofHours(24));
+                assertThat(properties.getJwkSetCacheRefreshTime()).isEqualTo(Duration.ofSeconds(5));
+                assertThat(properties.isJwkSetCacheRefreshAhead()).isTrue();
+                assertThat(properties.getJwkSetCacheOutageTolerance()).isEqualTo(Duration.ofHours(4));
+                assertThat(properties.getJwkSetConnectTimeout()).isEqualTo(Duration.ofSeconds(2));
+                assertThat(properties.getJwkSetReadTimeout()).isEqualTo(Duration.ofSeconds(5));
+            });
+    }
+
+    @Test
+    void jwkSetCachePropertiesCustomValues() {
+        resourceServerContextRunner()
+            .withPropertyValues(
+                "spring.cloud.azure.active-directory.jwk-set-cache-lifespan=PT30M",
+                "spring.cloud.azure.active-directory.jwk-set-cache-refresh-time=PT10S",
+                "spring.cloud.azure.active-directory.jwk-set-cache-refresh-ahead=false",
+                "spring.cloud.azure.active-directory.jwk-set-cache-outage-tolerance=PT2H",
+                "spring.cloud.azure.active-directory.jwk-set-connect-timeout=PT3S",
+                "spring.cloud.azure.active-directory.jwk-set-read-timeout=PT10S"
+            )
+            .run(context -> {
+                AadAuthenticationProperties properties = context.getBean(AadAuthenticationProperties.class);
+                assertThat(properties.getJwkSetCacheLifespan()).isEqualTo(Duration.ofMinutes(30));
+                assertThat(properties.getJwkSetCacheRefreshTime()).isEqualTo(Duration.ofSeconds(10));
+                assertThat(properties.isJwkSetCacheRefreshAhead()).isFalse();
+                assertThat(properties.getJwkSetCacheOutageTolerance()).isEqualTo(Duration.ofHours(2));
+                assertThat(properties.getJwkSetConnectTimeout()).isEqualTo(Duration.ofSeconds(3));
+                assertThat(properties.getJwkSetReadTimeout()).isEqualTo(Duration.ofSeconds(10));
+            });
     }
 }
