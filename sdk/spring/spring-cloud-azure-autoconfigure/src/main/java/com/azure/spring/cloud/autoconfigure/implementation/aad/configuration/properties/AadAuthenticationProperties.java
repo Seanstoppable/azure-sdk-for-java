@@ -112,13 +112,39 @@ public class AadAuthenticationProperties implements InitializingBean {
 
     /**
      * The lifespan (duration) of the cached JWK set before it expires.
+     * Microsoft recommends 24 hours for key caching.
+     * @see <a href="https://learn.microsoft.com/en-us/entra/identity-platform/signing-key-rollover">Microsoft key rollover guidance</a>
      */
-    private Duration jwkSetCacheLifespan = Duration.ofMinutes(5);
+    private Duration jwkSetCacheLifespan = Duration.ofHours(24);
 
     /**
-     * The refresh time (duration) of the cached JWK set before it expires.
+     * The timeout (duration) for waiting on a JWK set cache refresh.
      */
-    private Duration jwkSetCacheRefreshTime = Duration.ofMinutes(5);
+    private Duration jwkSetCacheRefreshTime = Duration.ofSeconds(5);
+
+    /**
+     * Whether to enable background refresh-ahead of the JWK cache. When enabled, JWKS
+     * is refreshed in a background thread before cache expiry, so request threads never
+     * block on a cache refresh. Recommended for production use.
+     */
+    private boolean jwkSetCacheRefreshAhead = true;
+
+    /**
+     * Duration to continue serving stale cached JWKS during outages. When the JWKS
+     * endpoint is unreachable, cached keys remain valid for this additional period
+     * beyond the normal cache lifespan. Set to zero to disable.
+     */
+    private Duration jwkSetCacheOutageTolerance = Duration.ofHours(4);
+
+    /**
+     * HTTP connect timeout for JWKS endpoint calls.
+     */
+    private Duration jwkSetConnectTimeout = Duration.ofSeconds(2);
+
+    /**
+     * HTTP read timeout for JWKS endpoint calls.
+     */
+    private Duration jwkSetReadTimeout = Duration.ofSeconds(5);
 
     /**
      * The redirect uri after logout. For instance, 'http://localhost:8080/'.
@@ -310,6 +336,38 @@ public class AadAuthenticationProperties implements InitializingBean {
 
     public void setJwkSetCacheRefreshTime(Duration jwkSetCacheRefreshTime) {
         this.jwkSetCacheRefreshTime = jwkSetCacheRefreshTime;
+    }
+
+    public boolean isJwkSetCacheRefreshAhead() {
+        return jwkSetCacheRefreshAhead;
+    }
+
+    public void setJwkSetCacheRefreshAhead(boolean jwkSetCacheRefreshAhead) {
+        this.jwkSetCacheRefreshAhead = jwkSetCacheRefreshAhead;
+    }
+
+    public Duration getJwkSetCacheOutageTolerance() {
+        return jwkSetCacheOutageTolerance;
+    }
+
+    public void setJwkSetCacheOutageTolerance(Duration jwkSetCacheOutageTolerance) {
+        this.jwkSetCacheOutageTolerance = jwkSetCacheOutageTolerance;
+    }
+
+    public Duration getJwkSetConnectTimeout() {
+        return jwkSetConnectTimeout;
+    }
+
+    public void setJwkSetConnectTimeout(Duration jwkSetConnectTimeout) {
+        this.jwkSetConnectTimeout = jwkSetConnectTimeout;
+    }
+
+    public Duration getJwkSetReadTimeout() {
+        return jwkSetReadTimeout;
+    }
+
+    public void setJwkSetReadTimeout(Duration jwkSetReadTimeout) {
+        this.jwkSetReadTimeout = jwkSetReadTimeout;
     }
 
     public String getPostLogoutRedirectUri() {
